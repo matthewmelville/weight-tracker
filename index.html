@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Weight</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Weight">
+<meta name="theme-color" content="#F6F4F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121516" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{
+  --bg:#F6F4F1; --card:#FFFFFF; --ink:#14181A; --muted:#5E6669; --faint:#8A8F91;
+  --rule:#E4E1DC; --tile:#EFEDE9; --accent:#0E3E43; --accent-ink:#FFFFFF;
+  --good:#167A5B; --bad:#B4442A; --line:#41C5CB; --dot:#0E3E43;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#121516; --card:#1C2022; --ink:#ECEEEE; --muted:#A3AAAC; --faint:#7C8385;
+    --rule:#2C3234; --tile:#252A2C; --accent:#41C5CB; --accent-ink:#0B2427;
+    --good:#4FD1A5; --bad:#F08A6C; --line:#41C5CB; --dot:#A7D8DB;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+  font-size:16px; line-height:1.45; color:var(--ink); background:var(--bg);
+  -webkit-font-smoothing:antialiased; -webkit-tap-highlight-color:transparent;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+button,input{font:inherit;color:inherit}
+.wrap{max-width:520px;margin:0 auto;padding:14px 16px 40px}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:18px;padding:16px}
+.lbl{font-size:13px;color:var(--muted);margin:0}
+.seg{display:flex;background:var(--tile);border-radius:10px;padding:3px;gap:2px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:transparent;border-radius:8px;padding:7px 0;font-size:14px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.hero{display:flex;align-items:baseline;gap:8px;margin:2px 0 2px}
+.hero .big{font-size:56px;font-weight:650;letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.hero .unit{font-size:17px;color:var(--muted)}
+.good{color:var(--good)} .bad{color:var(--bad)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.tile{background:var(--tile);border-radius:10px;padding:8px 10px}
+.tile b{display:block;font-size:18px;font-weight:600;font-variant-numeric:tabular-nums}
+.tile span{font-size:12px;color:var(--muted)}
+.cap{margin-top:14px}
+.daterow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.daterow .when{font-size:15px;font-weight:600}
+input[type=date]{border:1px solid var(--rule);border-radius:10px;padding:7px 10px;background:var(--bg);font-size:16px;min-height:38px}
+.wrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.step{width:56px;height:56px;border-radius:50%;border:1px solid var(--rule);background:var(--bg);font-size:28px;line-height:1;display:flex;align-items:center;justify-content:center;flex-shrink:0;touch-action:manipulation}
+.step:active{transform:scale(.95)}
+.wbox{display:flex;align-items:baseline;justify-content:center;gap:4px;min-width:0}
+#weight{width:150px;border:0;background:transparent;text-align:center;font-size:46px;font-weight:650;font-variant-numeric:tabular-nums;padding:0;outline:none}
+.wbox .unit{font-size:17px;color:var(--muted)}
+.hint{text-align:center;font-size:13px;color:var(--muted);margin:6px 0 12px;min-height:19px}
+.err{color:var(--bad)}
+.save{width:100%;border:0;border-radius:14px;background:var(--accent);color:var(--accent-ink);font-size:17px;font-weight:600;padding:14px;touch-action:manipulation}
+.save:active{opacity:.85}
+.linkbtn{border:0;background:transparent;color:var(--muted);font-size:14px;padding:10px 0 0;width:100%;text-align:center}
+.linkbtn.armed{color:var(--bad);font-weight:600}
+h2{font-size:17px;font-weight:650;margin:22px 4px 8px}
+.chart{padding:12px 10px 8px}
+.chart svg{display:block;width:100%;height:auto}
+.legend{font-size:12px;color:var(--muted);margin:4px 4px 0}
+.list{padding:0 16px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.row:first-child{border-top:0}
+.row .w{font-weight:600;font-variant-numeric:tabular-nums}
+.row.gap{color:var(--faint)}
+.foot{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:22px}
+.foot button{border:1px solid var(--rule);background:var(--card);border-radius:12px;padding:11px 18px;font-size:15px;width:100%}
+.foot .quiet{border:0;background:transparent;color:var(--muted);font-size:14px;padding:6px}
+#sync{font-size:12px;color:var(--faint);text-align:center;margin-top:6px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:all .25s;pointer-events:none;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#login{max-width:420px;margin:12vh auto 0;padding:0 20px}
+#login h1{font-size:28px;margin:0 0 4px}
+#login input{width:100%;border:1px solid var(--rule);border-radius:12px;padding:13px 14px;font-size:17px;background:var(--card);margin-top:10px}
+#login .save{margin-top:16px}
+.hidden{display:none!important}
+.empty{text-align:center;color:var(--muted);font-size:15px;padding:6px 0}
+</style>
+</head>
+<body>
+
+<div id="login" class="hidden">
+  <h1>Weight</h1>
+  <p class="lbl">Sign in with your war board account.</p>
+  <form id="loginForm" autocomplete="on">
+    <input id="email" type="email" autocomplete="username" placeholder="Email" required>
+    <input id="password" type="password" autocomplete="current-password" placeholder="Password" required>
+    <button class="save" type="submit">Sign in</button>
+    <p id="loginErr" class="hint err"></p>
+  </form>
+</div>
+
+<div id="app" class="wrap hidden">
+  <section class="card">
+    <div class="seg" role="group" aria-label="Period">
+      <button type="button" data-p="all" aria-pressed="true">Since start</button>
+      <button type="button" data-p="7" aria-pressed="false">7 days</button>
+      <button type="button" data-p="30" aria-pressed="false">30 days</button>
+    </div>
+    <p class="lbl" id="heroLabel">Average loss per day</p>
+    <div class="hero"><span class="big" id="avg">–</span><span class="unit">kg/day</span></div>
+    <p class="lbl" id="heroSub"></p>
+    <div class="tiles">
+      <div class="tile"><span id="t1l">Start</span><b id="t1">–</b></div>
+      <div class="tile"><span>Latest</span><b id="t2">–</b></div>
+      <div class="tile"><span id="t3l">Lost</span><b id="t3">–</b></div>
+    </div>
+  </section>
+
+  <section class="card cap">
+    <div class="daterow">
+      <span class="when" id="when">Today</span>
+      <input type="date" id="date" aria-label="Date of reading">
+    </div>
+    <div class="wrow">
+      <button class="step" type="button" id="minus" aria-label="Decrease by 0.1 kg">−</button>
+      <div class="wbox">
+        <input id="weight" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Weight in kg">
+        <span class="unit">kg</span>
+      </div>
+      <button class="step" type="button" id="plus" aria-label="Increase by 0.1 kg">+</button>
+    </div>
+    <p class="hint" id="hint"></p>
+    <button class="save" type="button" id="saveBtn">Save</button>
+    <button class="linkbtn hidden" type="button" id="delBtn">Delete this reading</button>
+  </section>
+
+  <h2>Trend</h2>
+  <section class="card chart">
+    <div id="chart"></div>
+    <p class="legend">Line: readings. Dashed: average loss per day for the selected period.</p>
+  </section>
+
+  <h2>History</h2>
+  <section class="card list" id="list"></section>
+
+  <div class="foot">
+    <button type="button" id="exportBtn">Export CSV</button>
+    <button type="button" class="quiet" id="signOutBtn">Sign out</button>
+    <div id="sync"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- config: war board Supabase project, publishable key is public by design;
+   row-level security on weight_entries limits every user to their own rows ---------- */
+const SUPABASE_URL  = 'https://xxgzyzysfjggidpdlmll.supabase.co';
+const SUPABASE_ANON = 'sb_publishable_OdXn_u2uCwDw47KAta3aiQ_hEXYGE-Y';
+const SERIES_START  = '2026-12-14';
+const DATA_KEY = 'weighttracker.v1';
+const AUTH_KEY = 'weighttracker.auth';
+const PERIOD_KEY = 'weighttracker.period';
+
+/* ================= pure date and maths helpers (unit-tested) ================= */
+const DAY = 86400000;
+const toUTC = d => { const [y,m,dd] = d.split('-').map(Number); return Date.UTC(y, m-1, dd); };
+const daysBetween = (a, b) => Math.round((toUTC(b) - toUTC(a)) / DAY);
+const addDays = (d, n) => new Date(toUTC(d) + n*DAY).toISOString().slice(0,10);
+const fmtDate = d => { const [y,m,dd] = d.split('-'); return dd + '/' + m + '/' + y; };
+const r1 = x => Math.round(x * 10) / 10;
+
+/* entries: array of {d:'YYYY-MM-DD', w:Number}; period: 'all' | 7 | 30.
+   Average loss per day = (baseline weight − latest weight) ÷ calendar days between them.
+   Baseline: first reading for 'all'; otherwise the latest reading on or before
+   (latest date − period), falling back to the first reading when none exists. */
+function periodStats(entries, period){
+  const s = entries.slice().sort((a,b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  if (!s.length) return null;
+  const latest = s[s.length-1];
+  let base = s[0];
+  if (period !== 'all'){
+    const cut = addDays(latest.d, -Number(period));
+    for (const e of s){ if (e.d <= cut) base = e; else break; }
+  }
+  const days = daysBetween(base.d, latest.d);
+  const lost = r1(base.w - latest.w);
+  return { base, latest, days, lost, avg: days > 0 ? (base.w - latest.w) / days : null, count: s.length };
+}
+
+function parseWeight(str){
+  if (str == null) return null;
+  const t = String(str).trim().replace(',', '.');
+  if (!/^\d{2,3}(\.\d+)?$/.test(t)) return null;
+  const v = r1(parseFloat(t));
+  return (v >= 30 && v <= 300) ? v : null;
+}
+
+function toCSV(entries){
+  const s = entries.slice().sort((a,b) => a.d < b.d ? -1 : 1);
+  return 'date,weight_kg\r\n' + s.map(e => e.d + ',' + e.w.toFixed(1)).join('\r\n') + '\r\n';
+}
+
+if (typeof module !== 'undefined') module.exports = { periodStats, parseWeight, daysBetween, addDays, toCSV, fmtDate };
+</script>
+
+<script>
+if (typeof document !== 'undefined' && document.getElementById('app')) (function(){
+
+/* ---------- state ---------- */
+// entries: { 'YYYY-MM-DD': weight }, pending: { 'YYYY-MM-DD': 'up' | 'del' }
+let state = { entries:{}, pending:{} };
+let session = null;
+let period = 'all';
+try{ period = JSON.parse(localStorage.getItem(PERIOD_KEY)) || 'all'; }catch(e){}
+
+const $ = id => document.getElementById(id);
+const todayISO = () => { const n = new Date(); return new Date(n.getTime() - n.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+
+function loadLocal(){
+  try{ const v = JSON.parse(localStorage.getItem(DATA_KEY)); if (v && v.entries) state = { entries:v.entries, pending:v.pending||{} }; }catch(e){}
+}
+function saveLocal(){ try{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); }catch(e){} }
+const list = () => Object.keys(state.entries).map(d => ({ d, w: state.entries[d] }));
+
+/* ---------- auth (same approach as the war board) ---------- */
+function loadSession(){ try{ session = JSON.parse(localStorage.getItem(AUTH_KEY)) || null; }catch(e){ session = null; } }
+function saveSession(s){ session = s; try{ s ? localStorage.setItem(AUTH_KEY, JSON.stringify(s)) : localStorage.removeItem(AUTH_KEY); }catch(e){} }
+const normSession = d => ({ access_token:d.access_token, refresh_token:d.refresh_token, user:{ id:d.user && d.user.id, email:d.user && d.user.email } });
+const authErr = (d, f) => (d && (d.error_description || d.msg || d.message || d.error)) || f;
+
+async function refreshSession(){
+  if (!session || !session.refresh_token) return false;
+  try{
+    const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=refresh_token', {
+      method:'POST', headers:{ apikey:SUPABASE_ANON, 'Content-Type':'application/json' },
+      body: JSON.stringify({ refresh_token: session.refresh_token }) });
+    if (!r.ok){ if (r.status === 400 || r.status === 401) { saveSession(null); showLogin(); } return false; }
+    saveSession(normSession(await r.json())); return true;
+  }catch(e){ return false; }
+}
+async function api(path, opts, retry){
+  opts = opts || {};
+  const headers = Object.assign({ apikey:SUPABASE_ANON, 'Content-Type':'application/json' }, opts.headers || {});
+  if (session && session.access_token) headers.Authorization = 'Bearer ' + session.access_token;
+  const r = await fetch(SUPABASE_URL + path, Object.assign({}, opts, { headers }));
+  if (r.status === 401 && retry !== false && await refreshSession()) return api(path, opts, false);
+  return r;
+}
+async function signIn(email, password){
+  const r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+    method:'POST', headers:{ apikey:SUPABASE_ANON, 'Content-Type':'application/json' },
+    body: JSON.stringify({ email, password }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok || !d.access_token) throw new Error(authErr(d, 'Sign-in failed.'));
+  saveSession(normSession(d));
+}
+
+/* ---------- sync: local first, Supabase catches up ---------- */
+let syncing = false, again = false;
+const setSync = m => { $('sync').textContent = m || ''; };
+async function sync(){
+  if (!session) return;
+  if (syncing){ again = true; return; }
+  syncing = true;
+  try{
+    for (const d of Object.keys(state.pending)){
+      const op = state.pending[d];
+      let r;
+      if (op === 'up'){
+        r = await api('/rest/v1/weight_entries?on_conflict=user_id,entry_date', {
+          method:'POST', headers:{ Prefer:'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({ user_id: session.user.id, entry_date: d, weight_kg: state.entries[d], updated_at: new Date().toISOString() }) });
+      } else {
+        r = await api('/rest/v1/weight_entries?entry_date=eq.' + d, { method:'DELETE', headers:{ Prefer:'return=minimal' } });
+      }
+      if (!r.ok) throw new Error(op + ' ' + r.status);
+      if (state.pending[d] === op) delete state.pending[d];
+    }
+    const r = await api('/rest/v1/weight_entries?select=entry_date,weight_kg&order=entry_date.asc', { method:'GET' });
+    if (!r.ok) throw new Error('pull ' + r.status);
+    const rows = await r.json();
+    const fresh = {};
+    rows.forEach(x => { fresh[x.entry_date] = Number(x.weight_kg); });
+    for (const d of Object.keys(state.pending)){
+      if (state.pending[d] === 'up') fresh[d] = state.entries[d]; else delete fresh[d];
+    }
+    state.entries = fresh;
+    saveLocal();
+    const t = new Date();
+    setSync('Synced ' + String(t.getHours()).padStart(2,'0') + ':' + String(t.getMinutes()).padStart(2,'0'));
+    render(false);
+  }catch(e){
+    setSync(navigator.onLine === false ? 'Offline. Saved on this phone, will sync later.' : 'Not synced yet. Will retry.');
+  }finally{
+    syncing = false;
+    if (again){ again = false; sync(); }
+  }
+}
+
+/* ---------- rendering ---------- */
+const fmtAvg = v => (v == null ? '–' : (Math.abs(v) < 0.0005 ? '0.000' : v.toFixed(3)));
+
+function renderHero(){
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.p === String(period))));
+  const st = periodStats(list(), period);
+  const big = $('avg');
+  big.className = 'big';
+  if (!st){
+    $('heroLabel').textContent = 'Average loss per day';
+    big.textContent = '–';
+    $('heroSub').textContent = 'Capture your first reading below.';
+    ['t1','t2','t3'].forEach(i => $(i).textContent = '–');
+    return;
+  }
+  const gaining = st.avg != null && st.avg < 0;
+  $('heroLabel').textContent = (gaining ? 'Average gain per day' : 'Average loss per day') +
+    (period === 'all' ? ' since ' + fmtDate(st.base.d) : ', last ' + period + ' days');
+  big.textContent = st.avg == null ? '–' : fmtAvg(Math.abs(st.avg));
+  if (st.avg != null) big.classList.add(gaining ? 'bad' : 'good');
+  $('heroSub').textContent = st.days === 0
+    ? 'Needs readings on two different days.'
+    : fmtDate(st.base.d) + ' to ' + fmtDate(st.latest.d) + ', ' + st.days + ' calendar day' + (st.days === 1 ? '' : 's') +
+      (period !== 'all' && st.days < Number(period) ? ' (not enough history yet)' : '');
+  $('t1l').textContent = period === 'all' ? 'Start' : 'From';
+  $('t1').textContent = st.base.w.toFixed(1);
+  $('t2').textContent = st.latest.w.toFixed(1);
+  $('t3l').textContent = st.lost < 0 ? 'Gained' : 'Lost';
+  $('t3').textContent = Math.abs(st.lost).toFixed(1);
+}
+
+function lastBefore(d){
+  const prior = list().filter(e => e.d < d).sort((a,b) => a.d < b.d ? 1 : -1);
+  if (prior.length) return prior[0].w;
+  const later = list().sort((a,b) => a.d < b.d ? -1 : 1);
+  return later.length ? later[0].w : null;
+}
+
+let armedDelete = false;
+function renderCapture(keepInput){
+  const d = $('date').value || todayISO();
+  const t = todayISO();
+  const diff = daysBetween(d, t);
+  const wd = new Date(toUTC(d)).toLocaleDateString('en-GB', { weekday:'long', timeZone:'UTC' });
+  $('when').textContent = diff === 0 ? 'Today' : diff === 1 ? 'Yesterday' : wd + ' ' + fmtDate(d);
+  const existing = state.entries[d];
+  if (!keepInput){
+    const v = existing != null ? existing : lastBefore(d);
+    $('weight').value = v != null ? v.toFixed(1) : '';
+  }
+  $('hint').className = 'hint';
+  $('hint').textContent = existing != null ? 'Already captured for this day. Saving replaces it.'
+    : (lastBefore(d) != null ? 'Prefilled from your last reading. Tap the number to type it.' : 'Tap the number to type your weight.');
+  $('saveBtn').textContent = existing != null ? 'Update' : 'Save';
+  $('delBtn').classList.toggle('hidden', existing == null);
+  armedDelete = false; $('delBtn').classList.remove('armed'); $('delBtn').textContent = 'Delete this reading';
+}
+
+function renderChart(){
+  const pts = list().sort((a,b) => a.d < b.d ? -1 : 1);
+  const host = $('chart');
+  if (pts.length < 2){ host.innerHTML = '<p class="empty">The chart appears after your second reading.</p>'; return; }
+  const W = 340, H = 170, L = 38, R = 10, T = 10, B = 24;
+  const d0 = pts[0].d, span = Math.max(1, daysBetween(d0, pts[pts.length-1].d));
+  let lo = Math.min(...pts.map(p => p.w)), hi = Math.max(...pts.map(p => p.w));
+  if (hi - lo < 1){ const m = (hi + lo) / 2; lo = m - 0.5; hi = m + 0.5; }
+  lo = Math.floor(lo * 2) / 2 - 0.0; hi = Math.ceil(hi * 2) / 2;
+  const x = d => L + (W - L - R) * daysBetween(d0, d) / span;
+  const y = w => T + (H - T - B) * (hi - w) / (hi - lo);
+  const st = periodStats(pts, period);
+  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Weight readings over time">';
+  [hi, (hi + lo) / 2, lo].forEach(v => {
+    s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(v) + '" y2="' + y(v) + '" stroke="var(--rule)" stroke-width="1"/>';
+    s += '<text x="' + (L - 6) + '" y="' + (y(v) + 4) + '" text-anchor="end" font-size="11" fill="var(--faint)">' + v.toFixed(1) + '</text>';
+  });
+  s += '<text x="' + L + '" y="' + (H - 6) + '" font-size="11" fill="var(--faint)">' + fmtDate(d0).slice(0,5) + '</text>';
+  s += '<text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="11" text-anchor="end" fill="var(--faint)">' + fmtDate(pts[pts.length-1].d).slice(0,5) + '</text>';
+  if (st && st.days > 0){
+    s += '<line x1="' + x(st.base.d) + '" y1="' + y(st.base.w) + '" x2="' + x(st.latest.d) + '" y2="' + y(st.latest.w) +
+         '" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/>';
+  }
+  s += '<polyline fill="none" stroke="var(--muted)" stroke-width="1.6" stroke-linejoin="round" points="' +
+       pts.map(p => x(p.d).toFixed(1) + ',' + y(p.w).toFixed(1)).join(' ') + '"/>';
+  if (pts.length <= 60) pts.forEach(p => { s += '<circle cx="' + x(p.d).toFixed(1) + '" cy="' + y(p.w).toFixed(1) + '" r="2.2" fill="var(--dot)"/>'; });
+  s += '</svg>';
+  host.innerHTML = s;
+}
+
+function renderList(){
+  const host = $('list');
+  const keys = Object.keys(state.entries).sort();
+  if (!keys.length){ host.innerHTML = '<p class="empty" style="padding:16px 0">No readings yet.</p>'; return; }
+  const first = keys[0] < SERIES_START ? keys[0] : SERIES_START;
+  const end = todayISO() > keys[keys.length-1] ? todayISO() : keys[keys.length-1];
+  let html = '';
+  for (let d = end; d >= first; d = addDays(d, -1)){
+    const w = state.entries[d];
+    const wd = new Date(toUTC(d)).toLocaleDateString('en-GB', { weekday:'short', timeZone:'UTC' });
+    const pend = state.pending[d] === 'up' ? ' ·' : '';
+    html += '<button type="button" class="row' + (w == null ? ' gap' : '') + '" data-d="' + d + '"><span>' + wd + ' ' + fmtDate(d) + '</span>' +
+            '<span class="w">' + (w == null ? 'no reading' : w.toFixed(1) + ' kg' + pend) + '</span></button>';
+  }
+  host.innerHTML = html;
+}
+
+function render(keepInput){ renderHero(); renderCapture(keepInput); renderChart(); renderList(); }
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+/* ---------- actions ---------- */
+function bump(delta){
+  const cur = parseWeight($('weight').value) ?? lastBefore($('date').value) ?? 90;
+  $('weight').value = r1(cur + delta).toFixed(1);
+  $('hint').className = 'hint';
+}
+function save(){
+  const d = $('date').value;
+  const w = parseWeight($('weight').value);
+  if (!d || d > todayISO()){ $('hint').className = 'hint err'; $('hint').textContent = 'Choose today or an earlier date.'; return; }
+  if (w == null){ $('hint').className = 'hint err'; $('hint').textContent = 'Enter a weight between 30.0 and 300.0 kg.'; return; }
+  state.entries[d] = w; state.pending[d] = 'up'; saveLocal();
+  $('weight').blur();
+  render(false);
+  toast('Saved ' + w.toFixed(1) + ' kg for ' + fmtDate(d));
+  sync();
+}
+function del(){
+  if (!armedDelete){ armedDelete = true; $('delBtn').classList.add('armed'); $('delBtn').textContent = 'Tap again to delete'; return; }
+  const d = $('date').value;
+  delete state.entries[d]; state.pending[d] = 'del'; saveLocal();
+  render(false); toast('Deleted the reading for ' + fmtDate(d)); sync();
+}
+async function exportCSV(){
+  const csv = toCSV(list());
+  const t = todayISO().split('-');
+  const name = 'Weight log ' + t[2] + '.' + t[1] + '.' + t[0] + '.csv';
+  const file = new File([csv], name, { type:'text/csv' });
+  try{
+    if (navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:name }); return; }
+  }catch(e){ if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+function showLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
+function showApp(){ $('login').classList.add('hidden'); $('app').classList.remove('hidden'); }
+
+/* ---------- wiring ---------- */
+$('date').max = todayISO();
+$('date').min = SERIES_START;
+$('date').value = todayISO();
+$('date').addEventListener('change', () => { if (!$('date').value) $('date').value = todayISO(); render(false); });
+$('minus').addEventListener('click', () => bump(-0.1));
+$('plus').addEventListener('click', () => bump(0.1));
+$('weight').addEventListener('focus', () => setTimeout(() => $('weight').select(), 0));
+$('weight').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); save(); } });
+$('weight').addEventListener('input', () => { $('hint').className = 'hint'; });
+$('saveBtn').addEventListener('click', save);
+$('delBtn').addEventListener('click', del);
+$('exportBtn').addEventListener('click', exportCSV);
+$('signOutBtn').addEventListener('click', () => { saveSession(null); showLogin(); });
+document.querySelectorAll('.seg button').forEach(b => b.addEventListener('click', () => {
+  period = b.dataset.p === 'all' ? 'all' : Number(b.dataset.p);
+  try{ localStorage.setItem(PERIOD_KEY, JSON.stringify(period)); }catch(e){}
+  renderHero(); renderChart();
+}));
+$('list').addEventListener('click', e => {
+  const row = e.target.closest('.row'); if (!row) return;
+  $('date').value = row.dataset.d; render(false);
+  window.scrollTo({ top:0, behavior:'smooth' });
+});
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
+  try{ await signIn($('email').value.trim(), $('password').value); $('password').value = ''; showApp(); render(false); sync(); }
+  catch(err){ $('loginErr').textContent = err.message; }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible'){
+    if ($('date').max !== todayISO()){ $('date').max = todayISO(); $('date').value = todayISO(); }
+    render(true); sync();
+  }
+});
+window.addEventListener('online', sync);
+
+loadLocal(); loadSession();
+if (session){ showApp(); render(false); sync(); } else { showLogin(); }
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+</script>
+</body>
+</html>
