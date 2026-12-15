@@ -17,13 +17,13 @@
 :root{
   --bg:#F6F4F1; --card:#FFFFFF; --ink:#14181A; --muted:#5E6669; --faint:#8A8F91;
   --rule:#E4E1DC; --tile:#EFEDE9; --accent:#0E3E43; --accent-ink:#FFFFFF;
-  --good:#167A5B; --bad:#B4442A; --line:#41C5CB; --dot:#0E3E43;
+  --good:#167A5B; --bad:#C62828; --line:#41C5CB; --dot:#0E3E43;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#121516; --card:#1C2022; --ink:#ECEEEE; --muted:#A3AAAC; --faint:#7C8385;
     --rule:#2C3234; --tile:#252A2C; --accent:#41C5CB; --accent-ink:#0B2427;
-    --good:#4FD1A5; --bad:#F08A6C; --line:#41C5CB; --dot:#A7D8DB;
+    --good:#4FD1A5; --bad:#FF6B6B; --line:#41C5CB; --dot:#A7D8DB;
   }
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -160,6 +160,7 @@ h2{font-size:17px;font-weight:650;margin:22px 4px 8px}
 const SUPABASE_URL  = 'https://xxgzyzysfjggidpdlmll.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_OdXn_u2uCwDw47KAta3aiQ_hEXYGE-Y';
 const SERIES_START  = '2026-12-14';
+const TARGET_G_PER_DAY = 50;
 const DATA_KEY = 'weighttracker.v1';
 const AUTH_KEY = 'weighttracker.auth';
 const PERIOD_KEY = 'weighttracker.period';
@@ -319,7 +320,8 @@ function renderHero(){
   $('heroLabel').textContent = (gaining ? 'Average gain per day' : 'Average loss per day') +
     (period === 'all' ? ' since ' + fmtDate(st.base.d) : ', last ' + period + ' days');
   big.textContent = st.avg == null ? '–' : fmtAvg(Math.abs(st.avg));
-  if (st.avg != null) big.classList.add(gaining ? 'bad' : 'good');
+  // Green at 50 g/day or more, red below (including any gain). Compared on the displayed 3-decimal value.
+  if (st.avg != null) big.classList.add(Math.round(st.avg * 1000) >= TARGET_G_PER_DAY ? 'good' : 'bad');
   $('heroSub').textContent = st.days === 0
     ? 'Needs readings on two different days.'
     : fmtDate(st.base.d) + ' to ' + fmtDate(st.latest.d) + ', ' + st.days + ' calendar day' + (st.days === 1 ? '' : 's') +
