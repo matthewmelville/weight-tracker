@@ -441,7 +441,8 @@ async function exportCSV(){
   const name = 'Weight log ' + t[2] + '.' + t[1] + '.' + t[0] + '.csv';
   const file = new File([csv], name, { type:'text/csv' });
   try{
-    if (navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:name }); return; }
+    const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    if (touch && navigator.canShare && navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:name }); return; }
   }catch(e){ if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(file); a.download = name;
