@@ -65,6 +65,11 @@ input[type=date]{border:1px solid var(--rule);border-radius:10px;padding:7px 10p
 .save:active{opacity:.85}
 .linkbtn{border:0;background:transparent;color:var(--muted);font-size:14px;padding:10px 0 0;width:100%;text-align:center}
 .linkbtn.armed{color:var(--bad);font-weight:600}
+.target{margin-top:10px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tgtval{display:flex;align-items:baseline;gap:4px;flex-shrink:0}
+.tgtval #tgtW{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums}
+.tgtval .unit{font-size:14px;color:var(--muted)}
+#tgtLabel{color:var(--ink);font-weight:600;font-size:14px}
 h2{font-size:17px;font-weight:650;margin:22px 4px 8px}
 .chart{padding:12px 10px 8px}
 .chart svg{display:block;width:100%;height:auto}
@@ -136,6 +141,14 @@ h2{font-size:17px;font-weight:650;margin:22px 4px 8px}
     <button class="linkbtn hidden" type="button" id="delBtn">Delete this reading</button>
   </section>
 
+  <section class="card target hidden" id="target">
+    <div>
+      <p class="lbl" id="tgtLabel">Target for tomorrow</p>
+      <p class="lbl" id="tgtSub"></p>
+    </div>
+    <div class="tgtval"><span id="tgtW">–</span><span class="unit">kg</span></div>
+  </section>
+
   <h2>Trend</h2>
   <section class="card chart">
     <div id="chart"></div>
@@ -191,6 +204,13 @@ function periodStats(entries, period){
   return { base, latest, days, lost, avg: days > 0 ? (base.w - latest.w) / days : null, count: s.length };
 }
 
+/* Weight on the straight line that loses gPerDay grams every calendar day from the first reading. */
+function lineWeight(entries, date, gPerDay){
+  if (!entries.length) return null;
+  const first = entries.reduce((a, b) => (b.d < a.d ? b : a));
+  return first.w - (gPerDay / 1000) * daysBetween(first.d, date);
+}
+
 function parseWeight(str){
   if (str == null) return null;
   const t = String(str).trim().replace(',', '.');
@@ -204,7 +224,7 @@ function toCSV(entries){
   return 'date,weight_kg\r\n' + s.map(e => e.d + ',' + e.w.toFixed(1)).join('\r\n') + '\r\n';
 }
 
-if (typeof module !== 'undefined') module.exports = { periodStats, parseWeight, daysBetween, addDays, toCSV, fmtDate };
+if (typeof module !== 'undefined') module.exports = { periodStats, lineWeight, parseWeight, daysBetween, addDays, toCSV, fmtDate };
 </script>
 
 <script>
@@ -407,7 +427,26 @@ function renderList(){
   host.innerHTML = html;
 }
 
-function render(keepInput){ renderHero(); renderCapture(keepInput); renderChart(); renderList(); }
+function renderTarget(){
+  const pts = list();
+  const box = $('target');
+  if (!pts.length){ box.classList.add('hidden'); return; }
+  box.classList.remove('hidden');
+  const tomorrow = addDays(todayISO(), 1);
+  const wd = new Date(toUTC(tomorrow)).toLocaleDateString('en-GB', { weekday:'short', timeZone:'UTC' });
+  $('tgtLabel').textContent = 'Target tomorrow, ' + wd + ' ' + fmtDate(tomorrow).slice(0,5);
+  $('tgtW').textContent = lineWeight(pts, tomorrow, TARGET_G_PER_DAY).toFixed(2);
+  const today = todayISO(), w = state.entries[today];
+  if (w != null){
+    const gap = Math.round((w - lineWeight(pts, today, TARGET_G_PER_DAY)) * 100) / 100;
+    $('tgtSub').textContent = gap === 0 ? 'Today: on the 50 g/day line'
+      : 'Today: ' + Math.abs(gap).toFixed(2) + ' kg ' + (gap < 0 ? 'ahead of the line' : 'behind the line');
+  } else {
+    $('tgtSub').textContent = '50 g/day line from your first reading';
+  }
+}
+
+function render(keepInput){ renderHero(); renderCapture(keepInput); renderTarget(); renderChart(); renderList(); }
 
 function toast(msg){
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
