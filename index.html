@@ -17,13 +17,13 @@
 :root{
   --bg:#F6F4F1; --card:#FFFFFF; --ink:#14181A; --muted:#5E6669; --faint:#8A8F91;
   --rule:#E4E1DC; --tile:#EFEDE9; --accent:#0E3E43; --accent-ink:#FFFFFF;
-  --good:#167A5B; --bad:#C62828; --line:#41C5CB; --dot:#0E3E43;
+  --good:#167A5B; --bad:#C62828; --line:#41C5CB; --dot:#0E3E43; --goal:#D9822B;
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#121516; --card:#1C2022; --ink:#ECEEEE; --muted:#A3AAAC; --faint:#7C8385;
     --rule:#2C3234; --tile:#252A2C; --accent:#41C5CB; --accent-ink:#0B2427;
-    --good:#4FD1A5; --bad:#FF6B6B; --line:#41C5CB; --dot:#A7D8DB;
+    --good:#4FD1A5; --bad:#FF6B6B; --line:#41C5CB; --dot:#A7D8DB; --goal:#F0A35E;
   }
 }
 *,*::before,*::after{box-sizing:border-box}
@@ -73,7 +73,9 @@ input[type=date]{border:1px solid var(--rule);border-radius:10px;padding:7px 10p
 h2{font-size:17px;font-weight:650;margin:22px 4px 8px}
 .chart{padding:12px 10px 8px}
 .chart svg{display:block;width:100%;height:auto}
-.legend{font-size:12px;color:var(--muted);margin:4px 4px 0}
+.legend{font-size:12px;color:var(--muted);margin:6px 4px 0;display:flex;flex-wrap:wrap;gap:4px 14px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.chart .legend svg{flex-shrink:0;display:inline-block;width:18px;height:6px}
 .list{padding:0 16px}
 .row{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--rule);font-size:15px;width:100%;background:transparent;border-left:0;border-right:0;border-bottom:0;text-align:left}
 .row:first-child{border-top:0}
@@ -152,7 +154,7 @@ h2{font-size:17px;font-weight:650;margin:22px 4px 8px}
   <h2>Trend</h2>
   <section class="card chart">
     <div id="chart"></div>
-    <p class="legend">Line: readings. Dashed: average loss per day for the selected period.</p>
+    <p class="legend"><span><svg width="18" height="6"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--muted)" stroke-width="1.6"/></svg>Readings</span><span><svg width="18" height="6"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/></svg>Your average</span><span><svg width="18" height="6"><line x1="0" y1="3" x2="18" y2="3" stroke="var(--goal)" stroke-width="2"/></svg>50 g/day line</span></p>
   </section>
 
   <h2>History</h2>
@@ -386,7 +388,9 @@ function renderChart(){
   if (pts.length < 2){ host.innerHTML = '<p class="empty">The chart appears after your second reading.</p>'; return; }
   const W = 340, H = 170, L = 38, R = 10, T = 10, B = 24;
   const d0 = pts[0].d, span = Math.max(1, daysBetween(d0, pts[pts.length-1].d));
-  let lo = Math.min(...pts.map(p => p.w)), hi = Math.max(...pts.map(p => p.w));
+  const dN = pts[pts.length-1].d;
+  const g0 = lineWeight(pts, d0, TARGET_G_PER_DAY), gN = lineWeight(pts, dN, TARGET_G_PER_DAY);
+  let lo = Math.min(gN, ...pts.map(p => p.w)), hi = Math.max(g0, ...pts.map(p => p.w));
   if (hi - lo < 1){ const m = (hi + lo) / 2; lo = m - 0.5; hi = m + 0.5; }
   lo = Math.floor(lo * 2) / 2 - 0.0; hi = Math.ceil(hi * 2) / 2;
   const x = d => L + (W - L - R) * daysBetween(d0, d) / span;
@@ -399,6 +403,8 @@ function renderChart(){
   });
   s += '<text x="' + L + '" y="' + (H - 6) + '" font-size="11" fill="var(--faint)">' + fmtDate(d0).slice(0,5) + '</text>';
   s += '<text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="11" text-anchor="end" fill="var(--faint)">' + fmtDate(pts[pts.length-1].d).slice(0,5) + '</text>';
+  s += '<line x1="' + x(d0) + '" y1="' + y(g0).toFixed(1) + '" x2="' + x(dN) + '" y2="' + y(gN).toFixed(1) +
+       '" stroke="var(--goal)" stroke-width="2" stroke-linecap="round"/>';
   if (st && st.days > 0){
     s += '<line x1="' + x(st.base.d) + '" y1="' + y(st.base.w) + '" x2="' + x(st.latest.d) + '" y2="' + y(st.latest.w) +
          '" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/>';
