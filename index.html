@@ -177,8 +177,8 @@ h2{font-size:17px;font-weight:650;margin:22px 4px 8px}
    row-level security on weight_entries limits every user to their own rows ---------- */
 const SUPABASE_URL  = 'https://xxgzyzysfjggidpdlmll.supabase.co';
 const SUPABASE_ANON = 'sb_publishable_OdXn_u2uCwDw47KAta3aiQ_hEXYGE-Y';
-const SERIES_START  = '2026-12-14';
 const TARGET_G_PER_DAY = 50;
+const PLAY_CAP_KG = 2;
 const DATA_KEY = 'weighttracker.v1';
 const AUTH_KEY = 'weighttracker.auth';
 const PERIOD_KEY = 'weighttracker.period';
@@ -209,11 +209,27 @@ function periodStats(entries, period){
   return { base, latest, days, lost, avg: days > 0 ? (base.w - latest.w) / days : null, count: s.length };
 }
 
-/* Weight on the straight line that loses gPerDay grams every calendar day from the first reading. */
-function lineWeight(entries, date, gPerDay){
-  if (!entries.length) return null;
-  const first = entries.reduce((a, b) => (b.d < a.d ? b : a));
-  return first.w - (gPerDay / 1000) * daysBetween(first.d, date);
+/* The 50 g/day line, day by day from the first reading to endDate.
+   It drops gPerDay grams each calendar day. If a reading sits more than capKg below the next day's line,
+   the line steps down to that reading + capKg and carries on from there; it never steps back up.
+   Worked in whole grams so no floating-point drift. Returns [{d, w}] with w in kg. */
+function lineSeries(entries, endDate, gPerDay, capKg){
+  if (!entries.length) return [];
+  const s = entries.slice().sort((a,b) => a.d < b.d ? -1 : 1);
+  const g = {}; s.forEach(e => { g[e.d] = Math.round(e.w * 1000); });
+  let d = s[0].d, t = g[d];
+  const out = [{ d, w: t / 1000 }];
+  while (d < endDate){
+    let next = t - gPerDay;
+    if (capKg != null && g[d] != null) next = Math.min(next, g[d] + Math.round(capKg * 1000));
+    t = next; d = addDays(d, 1);
+    out.push({ d, w: t / 1000 });
+  }
+  return out;
+}
+function lineWeight(entries, date, gPerDay, capKg){
+  const ser = lineSeries(entries, date, gPerDay, capKg);
+  return ser.length ? ser[ser.length - 1].w : null;
 }
 
 function parseWeight(str){
@@ -229,7 +245,7 @@ function toCSV(entries){
   return 'date,weight_kg\r\n' + s.map(e => e.d + ',' + e.w.toFixed(1)).join('\r\n') + '\r\n';
 }
 
-if (typeof module !== 'undefined') module.exports = { periodStats, lineWeight, parseWeight, daysBetween, addDays, toCSV, fmtDate };
+if (typeof module !== 'undefined') module.exports = { periodStats, lineSeries, lineWeight, parseWeight, daysBetween, addDays, toCSV, fmtDate };
 </script>
 
 <script>
@@ -392,8 +408,8 @@ function renderChart(){
   const W = 340, H = 170, L = 38, R = 10, T = 10, B = 24;
   const d0 = pts[0].d, span = Math.max(1, daysBetween(d0, pts[pts.length-1].d));
   const dN = pts[pts.length-1].d;
-  const g0 = lineWeight(pts, d0, TARGET_G_PER_DAY), gN = lineWeight(pts, dN, TARGET_G_PER_DAY);
-  let lo = Math.min(gN, ...pts.map(p => p.w)), hi = Math.max(g0, ...pts.map(p => p.w));
+  const goal = lineSeries(pts, dN, TARGET_G_PER_DAY, PLAY_CAP_KG);
+  let lo = Math.min(...goal.map(p => p.w), ...pts.map(p => p.w)), hi = Math.max(...goal.map(p => p.w), ...pts.map(p => p.w));
   if (hi - lo < 1){ const m = (hi + lo) / 2; lo = m - 0.5; hi = m + 0.5; }
   lo = Math.floor(lo * 2) / 2 - 0.0; hi = Math.ceil(hi * 2) / 2;
   const x = d => L + (W - L - R) * daysBetween(d0, d) / span;
@@ -406,8 +422,8 @@ function renderChart(){
   });
   s += '<text x="' + L + '" y="' + (H - 6) + '" font-size="11" fill="var(--faint)">' + fmtDate(d0).slice(0,5) + '</text>';
   s += '<text x="' + (W - R) + '" y="' + (H - 6) + '" font-size="11" text-anchor="end" fill="var(--faint)">' + fmtDate(pts[pts.length-1].d).slice(0,5) + '</text>';
-  s += '<line x1="' + x(d0) + '" y1="' + y(g0).toFixed(1) + '" x2="' + x(dN) + '" y2="' + y(gN).toFixed(1) +
-       '" stroke="var(--goal)" stroke-width="2" stroke-linecap="round"/>';
+  s += '<polyline fill="none" stroke="var(--goal)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' +
+       goal.map(p => x(p.d).toFixed(1) + ',' + y(p.w).toFixed(1)).join(' ') + '"/>';
   if (st && st.days > 0){
     s += '<line x1="' + x(st.base.d) + '" y1="' + y(st.base.w) + '" x2="' + x(st.latest.d) + '" y2="' + y(st.latest.w) +
          '" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/>';
@@ -423,7 +439,7 @@ function renderList(){
   const host = $('list');
   const keys = Object.keys(state.entries).sort();
   if (!keys.length){ host.innerHTML = '<p class="empty" style="padding:16px 0">No readings yet.</p>'; return; }
-  const first = keys[0] < SERIES_START ? keys[0] : SERIES_START;
+  const first = keys[0];
   const end = todayISO() > keys[keys.length-1] ? todayISO() : keys[keys.length-1];
   let html = '';
   for (let d = end; d >= first; d = addDays(d, -1)){
@@ -444,7 +460,7 @@ function renderTarget(){
   const tomorrow = addDays(todayISO(), 1);
   const wd = new Date(toUTC(tomorrow)).toLocaleDateString('en-GB', { weekday:'short', timeZone:'UTC' });
   $('tgtLabel').textContent = 'Tomorrow, ' + wd + ' ' + fmtDate(tomorrow).slice(0,5);
-  const target = lineWeight(pts, tomorrow, TARGET_G_PER_DAY);
+  const target = lineWeight(pts, tomorrow, TARGET_G_PER_DAY, PLAY_CAP_KG);
   $('tgtW').textContent = target.toFixed(2);
   // Play: how much above the latest reading tomorrow's weight can be and still sit on the 50 g/day line.
   const latest = pts.reduce((a, b) => (b.d > a.d ? b : a));
@@ -454,7 +470,7 @@ function renderTarget(){
   $('playL').textContent = play >= 0 ? 'Play' : 'To lose';
   pw.textContent = Math.abs(play).toFixed(2);
   const ld = latest.d === todayISO() ? 'today' : (latest.d === addDays(todayISO(), -1) ? 'yesterday' : 'on ' + fmtDate(latest.d));
-  $('tgtSub').textContent = 'Target is on the 50 g/day line. Play is the target less your ' + latest.w.toFixed(1) + ' kg ' + ld + '.';
+  $('tgtSub').textContent = 'Play is the target less your ' + latest.w.toFixed(1) + ' kg ' + ld + ', capped at ' + PLAY_CAP_KG + ' kg.';
 }
 
 function render(keepInput){ renderHero(); renderCapture(keepInput); renderTarget(); renderChart(); renderList(); }
@@ -507,7 +523,6 @@ function showApp(){ $('login').classList.add('hidden'); $('app').classList.remov
 
 /* ---------- wiring ---------- */
 $('date').max = todayISO();
-$('date').min = SERIES_START;
 $('date').value = todayISO();
 $('date').addEventListener('change', () => { if (!$('date').value) $('date').value = todayISO(); render(false); });
 $('minus').addEventListener('click', () => bump(-0.1));

@@ -1,4 +1,4 @@
-const CACHE = 'weighttracker-v6';
+const CACHE = 'weighttracker-v7';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
